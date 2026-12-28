@@ -1,0 +1,206 @@
+{
+  "student_id": "FA23-BCS-046",
+  "name": "MALIK SAAD HAYAT",
+  "your_rules": {
+    "1_clean": "Remove every word that has fewer than 4 characters.",
+    "2_fingerprint": "Every run of 3 words in a row. Example: a b c d gives (a b c) and (b c d).",
+    "3_score": "1000 x common / (the larger of A and B), rounded down to a whole number",
+    "4_limit": "A pair is flagged if its score is 350 or more"
+  },
+  "your_failure_experiment": "Stop your worker node (the second EC2 machine) in the AWS console while a job is running. Start it again 10 minutes later.",
+  "your_names": {
+    "master_node": "pdc-fa23-bcs-046-master",
+    "worker_node": "pdc-fa23-bcs-046-worker",
+    "docker_image": "<your Docker Hub user>/pdc-a3-fa23-bcs-046",
+    "github_repo": "pdc-a3-fa23-bcs-046"
+  },
+  "step_by_step": {
+    "seed": 1,
+    "reports": 60,
+    "pair": [
+      30,
+      39
+    ],
+    "fingerprints_in_report_30": 122,
+    "fingerprints_in_report_39": 122,
+    "common": 89,
+    "score": 729
+  },
+  "examples": [
+    {
+      "seed": 1,
+      "reports": 60,
+      "result": {
+        "compared": 1770,
+        "flagged": 4,
+        "top": [
+          [
+            30,
+            39,
+            729
+          ],
+          [
+            24,
+            26,
+            515
+          ],
+          [
+            3,
+            4,
+            482
+          ],
+          [
+            4,
+            43,
+            426
+          ],
+          [
+            10,
+            53,
+            346
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 2,
+      "reports": 300,
+      "result": {
+        "compared": 44850,
+        "flagged": 22,
+        "top": [
+          [
+            63,
+            65,
+            800
+          ],
+          [
+            232,
+            282,
+            789
+          ],
+          [
+            2,
+            79,
+            680
+          ],
+          [
+            5,
+            8,
+            637
+          ],
+          [
+            96,
+            102,
+            622
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 3,
+      "reports": 600,
+      "result": {
+        "compared": 179700,
+        "flagged": 23,
+        "top": [
+          [
+            4,
+            6,
+            814
+          ],
+          [
+            107,
+            182,
+            695
+          ],
+          [
+            87,
+            350,
+            656
+          ],
+          [
+            53,
+            336,
+            600
+          ],
+          [
+            15,
+            48,
+            583
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 4,
+      "reports": 1500,
+      "result": {
+        "compared": 1124250,
+        "flagged": 86,
+        "top": [
+          [
+            638,
+            655,
+            833
+          ],
+          [
+            47,
+            1245,
+            783
+          ],
+          [
+            1109,
+            1423,
+            778
+          ],
+          [
+            52,
+            71,
+            773
+          ],
+          [
+            953,
+            1384,
+            768
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 5,
+      "reports": 3000,
+      "result": {
+        "compared": 4498500,
+        "flagged": 186,
+        "top": [
+          [
+            286,
+            2077,
+            902
+          ],
+          [
+            2530,
+            2767,
+            840
+          ],
+          [
+            1551,
+            1692,
+            838
+          ],
+          [
+            3,
+            60,
+            827
+          ],
+          [
+            1623,
+            2567,
+            817
+          ]
+        ]
+      }
+    }
+  ]
+}

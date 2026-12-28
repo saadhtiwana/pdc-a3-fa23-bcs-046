@@ -1,0 +1,47 @@
+# Gives the grader limited access to your cluster: the namespace "pdc", and reading/cordoning nodes. Nothing else.
+# make_access.sh applies this file for you.
+apiVersion: v1
+kind: Namespace
+metadata: { name: pdc }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: grader, namespace: pdc }
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grader-token
+  namespace: pdc
+  annotations: { kubernetes.io/service-account.name: grader }
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: grader, namespace: pdc }
+rules:
+  - { apiGroups: [""], resources: [pods, services, persistentvolumeclaims, events], verbs: [get, list] }
+  - { apiGroups: [""], resources: [pods], verbs: [delete] }
+  - { apiGroups: [""], resources: [services/proxy], verbs: [get, create] }
+  - { apiGroups: [apps], resources: [deployments], verbs: [get, list] }
+  - { apiGroups: [apps], resources: [deployments/scale], verbs: [get, patch] }
+  - { apiGroups: [autoscaling], resources: [horizontalpodautoscalers], verbs: [get, list] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: grader, namespace: pdc }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: grader }
+subjects: [{ kind: ServiceAccount, name: grader, namespace: pdc }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: pdc-grader }
+rules:
+  - { apiGroups: [""], resources: [nodes], verbs: [get, list, patch] }
+  - { apiGroups: [""], resources: [namespaces], resourceNames: [kube-system], verbs: [get] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: pdc-grader }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: pdc-grader }
+subjects: [{ kind: ServiceAccount, name: grader, namespace: pdc }]

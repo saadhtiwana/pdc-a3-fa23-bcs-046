@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deadline Night</title>
+<style>
+ :root{--ink:#16202b;--soft:#5d6b79;--line:#d9e0e7;--bg:#f5f7f9;--go:#0f7b5f;--bad:#b3361e}
+ *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+ main{max-width:960px;margin:0 auto;padding:32px 20px} h1{margin:0;font-size:28px} p{margin:4px 0 20px;color:var(--soft)}
+ form{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:24px} label{font-size:13px;color:var(--soft)}
+ input{display:block;width:130px;padding:8px 10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:#fff}
+ button{padding:9px 18px;font:inherit;font-weight:600;color:#fff;background:var(--go);border:0;border-radius:6px;cursor:pointer}
+ .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden} .bar i{display:block;height:100%;width:0;background:var(--go);transition:width .4s}
+ #line{display:flex;justify-content:space-between;margin:8px 0 24px;font-variant-numeric:tabular-nums}
+ #nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+ .node{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px} .node h2{margin:0 0 8px;font-size:16px;overflow-wrap:anywhere}
+ .w{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:14px} .w span:first-child{overflow-wrap:anywhere}
+ .w.quiet{color:var(--bad)} table{border-collapse:collapse;margin-top:8px} td,th{padding:6px 16px 6px 0;text-align:left;border-bottom:1px solid var(--line)}
+</style></head><body><main>
+<h1>Deadline Night</h1><p id="who">Plagiarism checker</p>
+<form id="f"><label>Seed<input id="seed" type="number" value="1"></label><label>Reports<input id="count" type="number" value="1500"></label><button>Check all reports</button></form>
+<div class="bar"><i id="fill"></i></div><div id="line"><span id="state">No job yet</span><span id="time"></span></div>
+<div id="nodes"></div><div id="result"></div></main>
+<script>
+// Uses only the API from the assignment: GET whoami, POST jobs, GET jobs/<id>
+const $=id=>document.getElementById(id), seen={}; let job=null,t0=0,timer=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('whoami').then(r=>r.json()).then(d=>$('who').textContent='Plagiarism checker of '+d.student_id).catch(()=>{});
+$('f').onsubmit=async e=>{e.preventDefault();$('result').innerHTML='';for(const k in seen)delete seen[k];
+ try{const r=await fetch('jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seed:+$('seed').value,reports:+$('count').value})});
+ job=(await r.json()).job_id;t0=Date.now();clearInterval(timer);timer=setInterval(tick,700);tick()}catch(x){$('state').textContent='Coordinator is not answering'}};
+async function tick(){let d;try{const r=await fetch('jobs/'+job);if(!r.ok)throw 0;d=await r.json()}catch(x){$('state').textContent='Coordinator is down... waiting for Kubernetes to bring it back';return}
+ const now=Date.now(),pct=d.tasks_total?100*d.tasks_done/d.tasks_total:0;$('fill').style.width=pct+'%';
+ $('time').textContent=((now-t0)/1000).toFixed(0)+' s';$('state').textContent=d.tasks_done+' of '+d.tasks_total+' tasks done';
+ const nodes={};for(const [w,x] of Object.entries(d.helpers||{})){const s=seen[w]||(seen[w]={n:-1,at:now});if(s.n!==x.tasks){s.n=x.tasks;s.at=now}
+  (nodes[x.node]=nodes[x.node]||[]).push([w,x.tasks,d.status==='running'&&now-s.at>12000])}
+ $('nodes').innerHTML=Object.keys(nodes).sort().map(n=>'<div class="node"><h2>'+esc(n)+'</h2>'+nodes[n].sort().map(([w,c,q])=>'<div class="w'+(q?' quiet':'')+'"><span>'+esc(w)+(q?' (silent)':'')+'</span><span>'+c+' tasks</span></div>').join('')+'</div>').join('');
+ if(d.status==='done'){clearInterval(timer);const r=d.result;$('state').textContent='Done: '+r.compared.toLocaleString()+' pairs compared, '+r.flagged+' reported';
+  $('result').innerHTML='<table><tr><th>Report</th><th>Report</th><th>Score</th></tr>'+r.top.map(t=>'<tr><td>'+t[0]+'</td><td>'+t[1]+'</td><td>'+t[2]+'</td></tr>').join('')+'</table>'}}
+</script></body></html>

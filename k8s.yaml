@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Namespace
+metadata: { name: pdc }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: coordinator-data, namespace: pdc }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: coordinator, namespace: pdc }
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # never two coordinators on one database
+  selector: { matchLabels: { app: coordinator } }
+  template:
+    metadata: { labels: { app: coordinator } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: pdc-fa23-bcs-046-master }
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: coordinator
+          image: saadhtiwana/pdc-a3-fa23-bcs-046:v1
+          command: [python, coordinator.py]
+          env:
+            - { name: DB_PATH, value: /data/checker.db }
+          ports:
+            - { containerPort: 8000 }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          readinessProbe:
+            httpGet: { path: /whoami, port: 8000 }
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: { path: /whoami, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: coordinator-data }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: helper, namespace: pdc }
+spec:
+  replicas: 4
+  selector: { matchLabels: { app: helper } }
+  template:
+    metadata: { labels: { app: helper } }
+    spec:
+      terminationGracePeriodSeconds: 5
+      # Prefer an even spread, but still allow all 4 on one node when the other is gone.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: helper } }
+      containers:
+        - name: helper
+          image: saadhtiwana/pdc-a3-fa23-bcs-046:v1
+          command: [python, helper.py]
+          env:
+            - { name: COORDINATOR_URL, value: "http://checker:8000" }
+            - { name: POD_NAME, valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+            - { name: NODE_NAME, valueFrom: { fieldRef: { fieldPath: spec.nodeName } } }
+          resources:
+            # Without a small request it would equal the limit, and 4 helpers would not fit on a 2-CPU node.
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: checker, namespace: pdc }
+spec:
+  type: LoadBalancer
+  selector: { app: coordinator }
+  ports:
+    - { port: 8000, targetPort: 8000 }
